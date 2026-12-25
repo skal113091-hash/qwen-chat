@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>그림 크게 보기</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{margin:0;overflow:hidden;background:var(--code)}canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;cursor:grab}
+#bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow);font-size:14px;font-variant-numeric:tabular-nums}
+#bar span{min-width:52px;text-align:center;color:var(--dim)}
+</style>
+<script>document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<canvas id="c" aria-label="그림"></canvas>
+<div id="bar"><button class="btn" id="prev" title="이전 그림 (←)">←</button><span id="no"></span><button class="btn" id="next" title="다음 그림 (→)">→</button><button class="btn" id="out" title="축소 (-)">−</button><span id="pct"></span><button class="btn" id="in" title="확대 (+)">+</button><button class="btn" id="fit" title="전체 보기 (0)">맞춤</button></div>
+<script src="/zoom.js"></script>
+</body>
+</html>

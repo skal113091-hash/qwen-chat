@@ -1,0 +1,5 @@
+stage.bin은 아래 CC0 1.0 자료를 줄여서 하나로 모은 것입니다. 출처 표시 의무는 없습니다.
+- VRoid Project: Base_Female, Base_Male (https://opengameart.org/content/vroid-studio-cc0-models)
+- Quaternius: Universal Animation Library Standard (https://opengameart.org/content/universal-animation-library)
+- Kenney: Furniture Kit, City Kit (Suburban, Commercial, Roads), Nature Kit (https://kenney.nl)
+https://creativecommons.org/publicdomain/zero/1.0/

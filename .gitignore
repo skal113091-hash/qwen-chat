@@ -1,0 +1,22 @@
+# 빌드 산출물
+_internal/
+QwenChat.exe
+__pycache__/
+
+# 사용자 데이터 (개별 PC마다 다름)
+data/
+train/
+samples/
+
+# 백업 폴더
+backup_*/
+
+# 작업/수정 폴더
+수정용/
+
+# 임시 파일
+*.log
+_srv*.out
+_srv*.err
+build_log.txt
+temp_index.html

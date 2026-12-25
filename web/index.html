@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>큐쳇</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23246b5a'/%3E%3Cpath d='M22 21a8 8 0 1 0-3 2.4l4 2.6z' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/katex.css">
+<link rel="stylesheet" href="/style.css">
+<script>document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<aside id="side" aria-label="대화 목록">
+  <div class="side-top"><b>큐쳇</b><button class="icon" data-act="sidebar" title="목록 접기 (Ctrl+B)" data-i="side"></button></div>
+  <nav class="side-nav">
+    <button data-act="new" data-i="plus">새 대화</button>
+    <button data-act="search" data-i="search">검색</button>
+    <button data-act="new-project" data-i="folderplus">새 프로젝트</button>
+    <button data-act="story" id="b-story" data-i="edit" hidden>만화 이야기 대화</button>
+    <button data-act="comic" id="b-comic" data-i="comic" hidden>만화 만들기</button>
+    <button data-act="train" id="b-train" data-i="learn" hidden>그림 학습</button>
+  </nav>
+  <div id="list"></div>
+  <button class="side-foot" data-act="settings" data-i="gear">설정</button>
+</aside>
+<main id="main">
+  <header id="top">
+    <button class="icon only-closed" data-act="sidebar" title="목록 열기 (Ctrl+B)" data-i="side"></button>
+    <button id="title" data-act="chat-menu"></button>
+    <span class="grow"></span>
+    <button class="btn pri" id="to-comic" data-act="to-comic" title="이 대화의 등장인물과 이야기를 만화 만들기로 보냅니다" hidden>만화에 적용</button>
+    <button id="ctx" data-act="ctx" title="컨텍스트 사용량"></button>
+    <button class="icon" id="temp" data-act="temp" title="임시 대화 (저장 안 함)" data-i="ghost"></button>
+  </header>
+  <div id="banner" hidden></div>
+  <section id="scroll"><div id="msgs"></div></section>
+  <button id="down" class="icon" data-act="down" title="맨 아래로" data-i="down" hidden></button>
+  <footer id="foot">
+    <div id="queue"></div>
+    <div id="composer">
+      <div id="pop" role="listbox" hidden></div>
+      <div id="files"></div>
+      <textarea id="input" rows="1" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea>
+      <div class="bar">
+        <button class="icon" data-act="attach" title="파일 첨부" data-i="clip"></button>
+        <button class="chip" id="b-folder" data-act="folder" data-i="folder"></button>
+        <button class="chip" id="b-size" data-act="size" hidden></button>
+        <button class="chip" id="b-style" data-act="style" hidden></button>
+        <button class="chip" id="b-lora" data-act="lora" hidden></button>
+        <button class="chip" id="b-perm" data-act="perm" data-i="shield"></button>
+        <button class="chip" id="b-web" data-act="web" data-i="globe">웹 검색</button>
+        <button class="chip" id="b-think" data-act="think" data-i="think">생각</button>
+        <span class="grow"></span>
+        <button class="chip plain" id="b-model" data-act="model"></button>
+        <button id="send" data-act="send" title="보내기"></button>
+      </div>
+      <input type="file" id="pick" multiple hidden>
+    </div>
+    <p class="hint">로컬 모델은 틀린 답을 할 수 있습니다. <kbd>/</kbd> 명령어 <kbd>@</kbd> 파일</p>
+  </footer>
+  <div id="drop" hidden>여기에 놓아 첨부</div>
+</main>
+<section id="panel" aria-label="미리보기" hidden></section>
+<div id="menu" role="menu" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="/vendor/marked.umd.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<script src="/vendor/highlight.min.js"></script>
+<script src="/vendor/katex.min.js"></script>
+<script src="/menu.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

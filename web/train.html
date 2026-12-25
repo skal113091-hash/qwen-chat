@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>그림 학습 - 큐쳇</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/train.css">
+<script>document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<main>
+  <h1>그림 학습</h1>
+  <div class="line">
+    <div class="seg" role="group" aria-label="학습 종류">
+      <button data-kind="캐릭터">캐릭터</button><button data-kind="그림체">그림체</button>
+    </div>
+    <div id="sets"></div>
+    <form id="new"><input id="name" maxlength="60" aria-label="새 이름"><button class="btn">만들기</button></form>
+  </div>
+
+  <section id="work" hidden>
+    <div class="line">
+      <b id="count"></b><span class="grow"></span>
+      <button class="btn bad" id="wipe">전체 삭제</button>
+      <button class="btn" id="add">그림 추가</button>
+      <input type="file" id="pick" accept=".png,.jpg,.jpeg,.webp,.bmp" multiple hidden>
+    </div>
+    <div id="check" class="line" hidden><div id="checktext"></div><button class="btn" id="cutall"></button><button class="btn" id="oddall"></button><button class="btn" id="backall"></button></div>
+    <div id="grid"></div>
+  </section>
+
+  <section id="steps" hidden>
+    <div class="line"><h2>가장 닮은 단계 고르기</h2></div>
+    <p class="dim">같은 장면을 학습 단계마다 그려 봅니다. 원본과 닮았으면서 자세나 배경이 굳지 않은 <b>가장 이른 단계</b>를 고르면 잘 맞습니다.</p>
+    <textarea id="test" rows="2" aria-label="비교할 장면 (영어)"></textarea>
+    <div class="line" id="dials">
+      <button class="btn pri" id="compare">비교 그림 그리기</button>
+      <label class="chk" title="학습한 그림을 얼마나 강하게 따를지 정합니다. '이걸로 쓰기'를 누르면 함께 저장됩니다.">세기 <input type="range" id="power" min="0.4" max="1.4" step="0.05"> <span id="powertext"></span></label>
+      <label class="chk" title="적으면 빠르고, 많으면 오래 걸리는 대신 선이 정돈됩니다. 비교 그림에만 씁니다.">횟수 <input type="range" id="rounds" min="4" max="20" step="1" value="10"> <span id="roundstext"></span></label>
+      <label class="chk" title="작으면 빠르고, 크면 세밀합니다. 비교 그림에만 씁니다.">크기 <input type="range" id="size" min="480" max="960" step="96" value="768"> <span id="sizetext"></span></label>
+      <label class="chk" title="번호를 바꾸면 같은 장면이 다른 구도로 나옵니다. 모든 단계를 같은 번호로 그립니다. 비교 그림에만 씁니다.">구도 <input type="range" id="seed" min="1" max="100" step="1" value="42"> <span id="seedtext"></span></label>
+    </div>
+    <div id="shots"></div>
+  </section>
+
+  <div id="bar">
+    <div id="job" hidden><div class="line"><span id="stage"></span><span class="grow"></span><button class="btn bad" id="stop">중지</button></div><progress id="prog" max="1"></progress></div>
+    <pre id="error" hidden></pre>
+    <div class="line" id="go"><span id="note"></span><span class="grow"></span>
+      <button class="btn" id="caption">설명 자동으로 달기</button><select id="how" aria-label="학습 방법"><option value="">보통</option><option value="careful">천천히 꼼꼼하게 (시간 2배)</option></select>
+      <label id="more" class="chk"><input type="checkbox" id="resume"> 지금 결과에서 이어서</label>
+      <button class="btn pri" id="start">학습 시작</button></div>
+  </div>
+
+  <section id="guide">
+    <h2>사용 방법</h2>
+    <ol>
+      <li><b>캐릭터</b>나 <b>그림체</b>를 고르고 이름을 적어 만듭니다.</li>
+      <li><b>그림 추가</b>를 누르거나 그림을 이 창에 끌어다 놓습니다.</li>
+      <li>만화 페이지는 넣자마자 컷마다 나뉩니다. <b>컬러 빼 두기</b>가 나오면 누릅니다. 뺀 그림은 지우지 않으니 언제든 되돌릴 수 있습니다.</li>
+      <li><b>설명 자동으로 달기</b>를 누릅니다. 자세를 틀리게 적을 때가 있으니 훑어보고 고치세요. 고친 글은 바로 저장됩니다.</li>
+      <li>Blender, 게임처럼 그래픽카드를 쓰는 프로그램을 닫고 <b>학습 시작</b>을 누릅니다. 학습하는 동안에는 대화와 그림 그리기를 쓸 수 없습니다.</li>
+      <li>끝나면 큐쳇에서 <b>Anima Turbo (만화)</b>를 고르고 입력창 아래 <b>학습한 그림</b>에서 선택합니다. 캐릭터와 그림체를 함께 고를 수 있습니다.</li>
+      <li>덜 닮았으면 <b>가장 닮은 단계 고르기</b>로 다른 단계나 세기를 써 보고, 그래도 부족하면 그림을 더 넣고 <b>지금 결과에서 이어서</b> 학습하세요.</li>
+    </ol>
+    <div class="two">
+      <div><h3>캐릭터 그림</h3><p>같은 인물 20~30장. <b>얼굴이 크게 나온 그림을 절반쯤</b> 넣고, 각도, 표정, 옷을 다르게 하고 다른 인물은 잘라 냅니다. 얼굴이 다르게 나온 그림은 빼세요. 약 50분 걸립니다.</p></div>
+      <div><h3>그림체 그림</h3><p>30장 이상. 여러 인물과 배경을 섞고 컬러와 흑백은 섞지 않습니다. 말풍선과 글자는 잘라 냅니다. 약 1시간 20분 걸립니다.</p></div>
+    </div>
+    <p><b>전체 삭제</b>는 고른 이름의 학습 결과, 그림, 설명을 모두 지웁니다. 되돌릴 수 없습니다.</p>
+    <p>긴 변이 1024픽셀 이상인 그림이 좋습니다. 직접 그렸거나 허락받은 그림만 쓰세요. 창을 닫아도 학습은 계속되고, 컴퓨터를 끄거나 절전에 들어가면 멈춥니다.</p>
+  </section>
+</main>
+<dialog id="refs" class="wide" aria-labelledby="refstitle">
+  <h2 id="refstitle">비교할 원본 고르기</h2>
+  <p class="dim" id="refsnote"></p>
+  <div id="refgrid"></div>
+  <p class="dim" id="refsbad" role="alert"></p>
+  <div class="acts"><button class="btn" id="reffile">다른 파일에서 고르기</button><button class="btn" id="refclose">닫기</button></div>
+  <input type="file" id="refpick" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden>
+</dialog>
+<div id="drop" hidden>여기에 놓아 추가</div>
+<div id="menu" role="menu" hidden></div>
+<script src="/menu.js"></script>
+<script src="/train.js"></script>
+<script src="/train-check.js"></script>
+</body>
+</html>

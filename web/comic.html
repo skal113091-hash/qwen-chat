@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>만화 만들기 - 큐쳇</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/comic.css">
+<script>document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<header id="head">
+  <button class="btn" id="works">작품 ▾</button>
+  <button class="btn" id="fresh">+ 새 작품</button>
+  <input id="name" maxlength="80" aria-label="작품 이름">
+  <div class="seg" role="tablist">
+    <button role="tab" data-tab="cast">1. 등장인물</button><button role="tab" data-tab="plan">2. 콘티</button><button role="tab" data-tab="ink">3. 직접 그리기</button><button role="tab" data-tab="page">4. 원고</button>
+  </div>
+  <span class="grow"></span>
+  <button class="btn" id="tray" title="창을 숨기고 작업은 계속합니다" hidden>트레이로 숨기기</button>
+  <button class="btn" id="setup">작품 설정</button>
+  <button class="btn pri" id="export">내보내기 ▾</button>
+</header>
+<div id="error" role="alert" hidden><span></span><button class="btn">닫기</button></div>
+<main id="body"></main>
+<div id="job" hidden><span id="stage"></span><progress id="prog"></progress><button class="btn bad" id="stop">중지</button></div>
+<div id="menu" role="menu" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="pick" accept="image/*" hidden>
+<script src="/menu.js"></script>
+<script src="/comic-draw.js"></script>
+<script src="/comic.js"></script>
+<script src="/comic-looks.js"></script>
+<script src="/comic-tools.js"></script>
+<script src="/comic-ink.js"></script>
+<script src="/comic-view.js"></script>
+<script src="/comic-krita.js"></script>
+<script src="/comic-sides.js"></script>
+<script src="/comic-stage.js"></script>
+<script src="/comic-story.js"></script>
+</body>
+</html>
