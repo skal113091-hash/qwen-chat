@@ -41,6 +41,7 @@ TRAIN = Path(os.environ.get("QWEN_CHAT_TRAIN") or BASE / "train")
 OLLAMA = "http://127.0.0.1:11434"
 PORT = int(os.environ.get("QWEN_CHAT_PORT", "8765"))
 TOKEN = secrets.token_urlsafe(24)
+VERSION = "1.1.0"  # UPDATELOG.md와 같은 번호를 씁니다.
 WINDOWS = os.name == "nt"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 LOCK = threading.RLock()
@@ -1564,7 +1565,7 @@ class Handler(BaseHTTPRequestHandler):
         if route.split("/")[0] == "comic":
             return comic_api(call, body)
         if call == ("GET", "state"):
-            return {"settings": read_json(DATA / "settings.json", {}), "chats": list(META.values()),
+            return {"version": VERSION, "settings": read_json(DATA / "settings.json", {}), "chats": list(META.values()),
                     "projects": read_json(DATA / "projects.json", [])}
         if call == ("PUT", "settings"):
             write_json(DATA / "settings.json", body)

@@ -525,6 +525,16 @@ function buildMessages(chat, nodes, system, model) {
       for (const p of calls) out.push({ role: 'tool', tool_name: p.name, content: clip(p.status === 'reverted' ? 'The user reverted this change.' : p.result || '(no result)') });
     }
   }
+  // 컨텍스트 한도 관리: 직전 요청의 실제 토큰 수가 한도에 가까우면 오래된 대화부터 정리합니다.
+  const size = m => (typeof m.content === 'string' ? m.content.length : 0) + (m.thinking || '').length + JSON.stringify(m.tool_calls || []).length;
+  let est = chat.lastPrompt || 0, total = out.reduce((a, m) => a + size(m), 0) || 1, trimmed = false;
+  const limit = ctxSize(model) * 0.85;
+  while (out.length > 2 && est > limit) {
+    const m = out.splice(1, 1)[0], s = size(m);
+    est = est * (total - s) / total; total -= s; trimmed = true;
+    while (out.length > 2 && out[1].role === 'tool') { const t = out.splice(1, 1)[0], ts = size(t); est = est * (total - ts) / total; total -= ts; }
+  }
+  if (trimmed) out[0] = { role: 'system', content: system + '\n\n(이전 대화 일부가 컨텍스트 한도로 생략되었습니다. 필요한 내용은 사용자에게 물어보세요.)' };
   return out;
 }
 
@@ -696,10 +706,16 @@ async function loop(chat, node, run, model) {
     if (done) {
       const st = node.stats ||= { out: 0, evalMs: 0 };
       st.out += done.eval_count || 0; st.evalMs += (done.eval_duration || 0) / 1e6; st.used = (done.prompt_eval_count || 0) + (done.eval_count || 0);
+      if (done.prompt_eval_count) chat.lastPrompt = done.prompt_eval_count;
       if (done.done_reason === 'length') toast('컨텍스트가 가득 차 답변이 잘렸습니다. /compact로 요약해 이어 가세요.');
     }
     if (!calls.length || last) {
-      if (!node.parts.some(p => p.type === 'text' && p.text.trim())) node.error = '모델이 빈 답을 보냈습니다. 다시 생성해 보세요.';
+      if (!node.parts.some(p => p.type === 'text' && p.text.trim())) {
+        const cap = ctxSize(model), used = node.stats?.used || 0;
+        node.error = done?.done_reason === 'length' || used > cap * 0.9
+          ? `컨텍스트가 가득 찼습니다 (${used}/${cap} 토큰). /compact로 요약하거나 새 대화를 시작해 주세요.`
+          : '모델이 빈 답을 보냈습니다. 다시 생성해 보세요.';
+      }
       return;
     }
     const parts = calls.map(c => ({ type: 'tool', step, id: uid(), name: c.name, args: c.arguments || {}, status: 'run' }));
