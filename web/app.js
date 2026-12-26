@@ -1161,6 +1161,7 @@ const act = {
   'save-image': (b, c) => { const a = document.createElement('a'); a.href = c.part.src; a.download = `그림-${c.part.seed}.png`; a.click(); },
   sidebar: () => { localStorage.side = document.body.classList.toggle('no-side') ? 'off' : 'on'; },
   new: () => show(newChat()), search: searchBox, settings: () => settings(), models: () => settings('models'),
+  update: async b => { b.disabled = true; b.textContent = '확인 중…'; try { const { version } = await api('GET', 'state'); toast(`현재 버전: v${version}`); } catch { toast('버전을 확인할 수 없습니다.'); } finally { b.disabled = false; b.textContent = '업데이트 확인'; } },
   'new-project': () => editProject(),
   fold: b => { const p = S.projects.find(x => x.id === b.closest('h3').dataset.pid); p.folded = !p.folded; saveProjects(); renderList(); },
   'fold-kept': () => { S.kept = !S.kept; renderList(); },
