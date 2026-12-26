@@ -41,7 +41,7 @@ TRAIN = Path(os.environ.get("QWEN_CHAT_TRAIN") or BASE / "train")
 OLLAMA = "http://127.0.0.1:11434"
 PORT = int(os.environ.get("QWEN_CHAT_PORT", "8765"))
 TOKEN = secrets.token_urlsafe(24)
-VERSION = "1.1.0"  # UPDATELOG.md와 같은 번호를 씁니다.
+VERSION = "1.1.1"  # UPDATELOG.md와 같은 번호를 씁니다.
 WINDOWS = os.name == "nt"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 LOCK = threading.RLock()

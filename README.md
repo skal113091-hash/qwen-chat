@@ -22,8 +22,8 @@
 
 ## 버전 확인
 
-- 현재 버전: **v1.1.0** (`server.py`의 `VERSION`, 앱 `GET /api/state`의 `version`)
+- 현재 버전: **v1.1.1** (`server.py`의 `VERSION`, 앱 `GET /api/state`의 `version`)
 - 변경 내역: [UPDATELOG.md](UPDATELOG.md)
-- 저장소: <https://github.com/skal113091-hash/Qchat> (private)
+- 저장소: <https://github.com/skal113091-hash/qwen-chat>
 
 릴리즈를 올릴 때 순서: ① `UPDATELOG.md`에 버전 추가 ② `server.py`의 `VERSION` 갱신 ③ 커밋·푸시 후 같은 이름의 git 태그 생성.
