@@ -41,7 +41,7 @@ TRAIN = Path(os.environ.get("QWEN_CHAT_TRAIN") or BASE / "train")
 OLLAMA = "http://127.0.0.1:11434"
 PORT = int(os.environ.get("QWEN_CHAT_PORT", "8765"))
 TOKEN = secrets.token_urlsafe(24)
-VERSION = "1.1.2"  # UPDATELOG.md와 같은 번호를 씁니다.
+VERSION = "1.1.3"  # UPDATELOG.md와 같은 번호를 씁니다.
 WINDOWS = os.name == "nt"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 LOCK = threading.RLock()
@@ -561,6 +561,12 @@ def ollama_up():
 
 
 def start_ollama():
+    # 다른 모델을 쓰므로 먼저 켜 둔 Qwen4를 내립니다. 답변 중이면 건드리지 않고 기록만 남깁니다.
+    if strata_health() and not STRATA["active"]:
+        try:
+            stop_strata()
+        except UserError as err:
+            wlog("Ollama를 켜며 Qwen4를 끄지 못함:", err)
     if ollama_up():
         return {"ok": True}
     exe = shutil.which("ollama")
@@ -644,21 +650,64 @@ def engine_state():
     return out
 
 
-def unload_ollama():
-    """Ollama가 올려 둔 모델을 그래픽 메모리에서 내립니다."""
+def unload_ollama(keep=None):
+    """Ollama가 올려 둔 모델을 그래픽 메모리에서 내립니다. keep은 남길 모델 이름."""
+    left = lambda: [item for item in local_json(OLLAMA + "/api/ps").get("models", [])
+                    if not (keep and item["name"] == keep)]
     try:
-        for model in local_json(OLLAMA + "/api/ps").get("models", []):
+        for model in left():
             local_json(OLLAMA + "/api/generate", {"model": model["name"], "keep_alive": 0}, 30)
         for _ in range(20):
-            if not local_json(OLLAMA + "/api/ps").get("models"):
+            if not left():
                 return
             time.sleep(0.5)
     except (OSError, ValueError):
         pass
 
 
+def wlog(*parts):
+    """왜 실패했는지 남기는 기록입니다. data/app.log에 붙여 씁니다."""
+    try:
+        with open(DATA / "app.log", "a", encoding="utf-8") as handle:
+            handle.write(time.strftime("%Y-%m-%d %H:%M:%S ") + " ".join(str(part) for part in parts) + "\n")
+    except OSError:
+        pass
+
+
+def port_pids(url):
+    """그 주소를 점유한 프로세스 번호입니다."""
+    try:
+        port = urllib.parse.urlsplit(url).port
+        found = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True,
+                               encoding="utf-8", errors="replace", timeout=5).stdout
+        return sorted({line.split()[-1] for line in found.splitlines() if f":{port}" in line and "LISTENING" in line})
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return []
+
+
+def process_name(pid):
+    try:
+        table = subprocess.run(["tasklist", "/fi", f"PID eq {pid}", "/fo", "csv", "/nh"],
+                               capture_output=True, encoding="utf-8", errors="replace", timeout=5).stdout
+        return table.split(",")[0].strip('"') or "?"
+    except (OSError, IndexError, subprocess.SubprocessError):
+        return "?"
+
+
+def port_owner(url):
+    """로그와 오류 메시지에 쓸 'PID 번호 이름' 목록입니다."""
+    return ", ".join(f"PID {pid} {process_name(pid)}" for pid in port_pids(url)) or "알 수 없음"
+
+
+def kill_quietly(command):
+    try:
+        subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def stop_strata():
-    """앱이 켠 Qwen4를 끕니다. 답변 중이거나 앱 밖에서 켠 것이면 끄지 않고 알립니다."""
+    """Qwen4를 끕니다. 앱이 켠 것이든 앱 밖에서 켠 것이든 함께 내립니다."""
     if STRATA["active"]:
         raise UserError("Qwen4가 답변 중입니다. 끝난 뒤 다시 시도해 주세요.")
     proc = STRATA["proc"]
@@ -671,7 +720,23 @@ def stop_strata():
                 return
             time.sleep(0.5)
     if strata_health():
-        raise UserError("앱 밖에서 켠 Qwen4가 그래픽 메모리를 쓰고 있습니다. 그 창을 닫고 다시 시도해 주세요.")
+        # 앱 밖에서 켠 것까지 접습니다. 포트 주인이 strata.exe까지 데리고 끝나므로 트리째 종료합니다.
+        url = engines()["strata"]["url"]
+        for pid in port_pids(url):
+            wlog("앱 밖 Qwen4 종료:", pid, process_name(pid))
+            kill_quietly(["taskkill", "/PID", pid, "/T", "/F"])
+        for _ in range(40):
+            if not strata_health():
+                return
+            time.sleep(0.5)
+        # 트리에 안 걸린 백엔드가 남아 있으면 이름으로 끝냅니다.
+        wlog("앱 밖 Qwen4가 남아 있어 strata.exe를 이름으로 종료")
+        kill_quietly(["taskkill", "/IM", "strata.exe", "/F"])
+        for _ in range(20):
+            if not strata_health():
+                return
+            time.sleep(0.5)
+        raise UserError(f"Qwen4를 끄지 못했습니다({port_owner(url)}). 창을 직접 닫아 주세요.\n기록: data/app.log")
 
 
 def start_strata():
@@ -706,6 +771,7 @@ def start_strata():
             kill_tree(STRATA["proc"])
         STRATA["proc"] = None
         tail = (DATA / "strata.log").read_bytes()[-600:].decode("utf-8", "replace").strip()
+        wlog("Qwen4 시작 실패:", port_owner(conf["url"]), "|", tail[-300:])
         raise UserError(f"Qwen4를 켜지 못했습니다. 다른 프로그램을 닫아 메모리를 비운 뒤 다시 시도해 주세요.\n{tail}")
 
 
@@ -804,7 +870,8 @@ def draw(body, send):
             RUNNING.pop(run_id, None)
         if code or not out.is_file():
             (DATA / "image.log").write_text("\n".join(tail), "utf-8")
-            raise UserError("그림을 그리지 못했습니다.\n" + "\n".join(tail[-4:]))
+            wlog(f"그림 실패: {conf.get('name')} 코드 {code}", " | ", " / ".join(tail[-4:]))
+            raise UserError("그림을 그리지 못했습니다.\n" + "\n".join(tail[-4:]) + "\n기록: data/app.log")
         raw = out.read_bytes()
     done = {"prompt": prompt, "seed": seed, "width": width, "height": height, "seconds": round(time.monotonic() - began, 1)}
     if body.get("temp"):
@@ -1619,6 +1686,7 @@ class Handler(BaseHTTPRequestHandler):
                 check_training()
                 if STRATA["proc"] or strata_health():
                     stop_strata()
+                unload_ollama(body.get("model"))  # 방금 쓸 모델을 제외한 나머지는 내립니다.
             return {"ok": True}
         if call == ("POST", "ollama/start"):
             return start_ollama()

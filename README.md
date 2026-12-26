@@ -22,7 +22,7 @@
 
 ## 버전 확인
 
-- 현재 버전: **v1.1.2** (`server.py`의 `VERSION`, 앱 `GET /api/state`의 `version`)
+- 현재 버전: **v1.1.3** (`server.py`의 `VERSION`, 앱 `GET /api/state`의 `version`)
 - 변경 내역: [UPDATELOG.md](UPDATELOG.md)
 - 저장소: <https://github.com/skal113091-hash/qwen-chat>
 

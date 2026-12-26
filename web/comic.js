@@ -172,6 +172,7 @@ function dropPage(page) { S.work.pages = S.work.pages.filter(x => x !== page); i
 const textModels = () => [...(S.engines.strata ? [[STRATA, S.engines.strata.name + ' (느리지만 정확)']] : []), ...S.models.map(m => [m, m])];
 const writer = () => { const all = textModels().map(x => x[0]), saved = localStorage.comicModel; return all.includes(saved) ? saved : all[0]; };
 const helper = () => ['qwen3.5:4b', 'qwen3.5:9b', 'qwen3.5:2b'].find(n => S.models.includes(n)) || writer();
+let lastOllama = null;  // 직전에 올린 Ollama 모델. 바꾸면 이전 모델을 내립니다.
 async function ask(model, prompt, { signal, schema, images, note = () => {} } = {}) {
   if (!model) throw new Error('글을 쓰는 모델이 없습니다. 큐쳇에서 모델을 먼저 받아 주세요.');
   const messages = [{ role: 'user', content: !images ? prompt : model === STRATA ? [...images.map(i => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + i } })), { type: 'text', text: prompt }] : prompt, ...(images && model !== STRATA ? { images } : {}) }]; let text = '', ended = false;
@@ -188,7 +189,8 @@ async function ask(model, prompt, { signal, schema, images, note = () => {} } = 
       text += ev.choices?.[0]?.delta?.content || ''; ended ||= !!ev.choices?.[0]?.finish_reason; note(`쓰는 중 (${text.length}자)`);
     }
   } else {
-    if (S.engines.strata) await api('POST', 'gpu/ollama', {}, signal);
+    if (S.engines.strata || lastOllama !== model) await api('POST', 'gpu/ollama', { model }, signal);
+    lastOllama = model;
     note('모델을 불러오는 중');
     let res;
     const send = think => fetch(OLLAMA + '/api/chat', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages, stream: true, ...(think ? { think: false } : {}), format: schema, options: { num_ctx: 16384, temperature: .6 } }) });
@@ -608,7 +610,7 @@ function pickImage() {
 function planView() {
   const w = S.work, models = textModels();
   const top = h('div', {}, area(w.story, v => { w.story = v; changed(); }, 5, '이야기를 적으세요. 예: 비 오는 날 하굣길, 하나는 우산이 없는 전학생에게 우산을 씌워 준다. 그런데 전학생이 하나의 이름을 이미 알고 있다.'),
-    h('div', { class: 'line', style: 'margin-top:10px' }, h('span', {}, '쪽수'), pageCountControl(w.pageCount, v => { w.pageCount = v; changed(); }),
+    h('div', { class: 'line', style: 'margin-top:10px' }, h('span', {}, '편'), select([[0, '편 없음'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, `제${n}편`])], w.편 || 0, v => { w.편 = +v; changed(); render(); }, 'in fit'), h('span', {}, '쪽수'), pageCountControl(w.pageCount, v => { w.pageCount = v; changed(); }),
       models.length ? select(models, writer(), v => { localStorage.comicModel = v; }, 'in fit') : h('span', { class: 'none' }, '글 모델 없음'),
       btn('콘티 만들기', () => makePlan(false), 'pri'), btn('이어서 추가', () => makePlan(true)), talkBtn(), h('span', { class: 'grow' }),
       btn('빈 컷 모두 그리기', () => { S.tab = 'page'; render(); return drawPanels(allPanels().filter(p => !p.imgs.length)); }, 'pri')));
