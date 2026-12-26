@@ -40,7 +40,7 @@ Return only JSON: {"title","story","pages","characters":[{"name","sex","look","o
 - Later decisions replace earlier ones. Leave out ideas the user rejected and choices the user never picked. When the AI only suggested something and the user went along with it, keep it. An example or question the AI offered in its last message is not decided yet: leave it out.
 - "title": a short title. Use the one they chose, otherwise make a fitting one.
 - "story": the story to be drawn, in order: place, events, turning point, ending, and important lines of dialogue in quotes with the speaker's name. If a finished synopsis or scenario exists, follow it closely and keep its dialogue. Up to about 1200 characters. If no story was developed yet, use "".
-- "pages": suggested number of comic pages, 1 to 6.
+- "pages": suggested number of comic pages, 1 to 35.
 - "characters": every character who appears, main character first. "sex": 여자, 남자 or 기타.
   "look": only the body, as comma-separated visible facts: age impression, hair color and style, eye color, build, scars, glasses. For one-sided features write 왼쪽 or 오른쪽 if it was decided.
   "outfit": clothes and carried objects with colors, comma-separated.
@@ -49,7 +49,7 @@ Return only JSON: {"title","story","pages","characters":[{"name","sex","look","o
 
 ${text}`, { ...opt, schema: obj({ title: str, story: str, pages: { type: 'integer' }, characters: arr(obj(STORY_ASK)) }) });
   const s = v => String(v ?? '').trim().replace(/^(미정|없음|알 수 없음|unknown)$/i, ''), seen = new Set();
-  return { title: s(d.title), story: s(d.story), pages: Math.min(6, Math.max(1, Math.round(+d.pages) || 2)), cast: (d.characters || []).map(c => ({ name: s(c?.name), sex: SEX[c?.sex] ? c.sex : '기타', look: s(c?.look), outfit: s(c?.outfit), about: s(c?.about) })).filter(c => c.name && !seen.has(c.name) && seen.add(c.name)) };
+  return { title: s(d.title), story: s(d.story), pages: Math.min(35, Math.max(1, Math.round(+d.pages) || 2)), cast: (d.characters || []).map(c => ({ name: s(c?.name), sex: SEX[c?.sex] ? c.sex : '기타', look: s(c?.look), outfit: s(c?.outfit), about: s(c?.about) })).filter(c => c.name && !seen.has(c.name) && seen.add(c.name)) };
 }
 
 const untouched = w => !w.story.trim() && w.title === '새 만화' && !w.pages.some(p => p.panels.some(x => x.scene || x.imgs.length || x.bubbles.length || hasInk(x)));
