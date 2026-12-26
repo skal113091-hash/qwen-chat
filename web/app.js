@@ -1161,7 +1161,7 @@ const act = {
   'save-image': (b, c) => { const a = document.createElement('a'); a.href = c.part.src; a.download = `그림-${c.part.seed}.png`; a.click(); },
   sidebar: () => { localStorage.side = document.body.classList.toggle('no-side') ? 'off' : 'on'; },
   new: () => show(newChat()), search: searchBox, settings: () => settings(), models: () => settings('models'),
-  update: async b => { b.disabled = true; b.textContent = '확인 중…'; try { const { version } = await api('GET', 'state'); const latest = '1.1.1'; if (version === latest) { b.textContent = '최신버전'; toast(`현재 버전: v${version}`); } else { b.textContent = '업데이트하기'; toast(`현재 v${version}, 최신 v${latest}`); } } catch { b.textContent = '업데이트 확인'; toast('버전을 확인할 수 없습니다.'); } finally { b.disabled = false; } },
+  update: async b => { b.disabled = true; b.textContent = '확인 중…'; try { const { version } = await api('GET', 'state'); const latest = '1.1.2'; if (version === latest) { b.textContent = '최신버전'; toast(`현재 버전: v${version}`); } else { b.textContent = '업데이트하기'; toast(`현재 v${version}, 최신 v${latest}`); } } catch { b.textContent = '업데이트 확인'; toast('버전을 확인할 수 없습니다.'); } finally { b.disabled = false; } },
   'new-project': () => editProject(),
   fold: b => { const p = S.projects.find(x => x.id === b.closest('h3').dataset.pid); p.folded = !p.folded; saveProjects(); renderList(); },
   'fold-kept': () => { S.kept = !S.kept; renderList(); },

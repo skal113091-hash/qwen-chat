@@ -2,6 +2,16 @@
 
 버전은 `server.py`의 `VERSION`과 같은 번호를 씁니다. 릴리즈마다 위에 새 버전을 추가하세요.
 
+## v1.1.2 (2026-12-26)
+
+- **코드 리뷰 수정 6건** (server.py):
+  - `inside()`: 상대 경로 `..`로 작업 폴더 밖으로 탈출하던 문제 → 루트 포함 검사 추가로 차단
+  - `engine_state()`: `health["images"]` 직접 접근 → `.get("images")`로 KeyError 방지
+  - `Content-Length` 파싱: 잘못된 값에서 크래시 → safe parse (ValueError 캐치)
+  - 예외 처리 강화: `handle_request`에 catch-all(500), `strata_chat`에 `KeyError/TypeError` 추가
+  - `image()`: 깨진 engines.json 대응 → `KeyError/TypeError` 예외 추가
+  - `plan_change()`: 2MB 초과 파일에서 메모리 폭발 → `MAX_READ` 크기 검사 추가
+
 ## v1.1.1 (2026-12-26)
 
 - **만화 쪽수 확장**: AI 제안 쪽수 범위를 6→35까지 확장 (쪽수 선택은 이미 1~35 지원)

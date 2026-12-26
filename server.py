@@ -41,7 +41,7 @@ TRAIN = Path(os.environ.get("QWEN_CHAT_TRAIN") or BASE / "train")
 OLLAMA = "http://127.0.0.1:11434"
 PORT = int(os.environ.get("QWEN_CHAT_PORT", "8765"))
 TOKEN = secrets.token_urlsafe(24)
-VERSION = "1.1.1"  # UPDATELOG.md와 같은 번호를 씁니다.
+VERSION = "1.1.2"  # UPDATELOG.md와 같은 번호를 씁니다.
 WINDOWS = os.name == "nt"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 LOCK = threading.RLock()
@@ -167,9 +167,12 @@ def inside(roots, sub):
         raise UserError("작업 폴더 밖의 경로는 사용할 수 없습니다.")
     for root in roots:  # 상대 경로는 그 파일이 실제로 있는 첫 번째 폴더를 씁니다.
         cand = (root / target).resolve()
-        if cand.exists():
+        if cand.exists() and (cand == root or root in cand.parents):
             return cand
-    return (roots[0] / target).resolve()
+    base = (roots[0] / target).resolve()
+    if base != roots[0] and roots[0] not in base.parents:  # ..로 폴더 밖으로 나가지 못하게 막습니다.
+        raise UserError("작업 폴더 밖의 경로는 사용할 수 없습니다.")
+    return base
 
 
 def walk(root):
@@ -260,6 +263,8 @@ def plan_change(roots, name, args):
         raise UserError("파일 경로가 필요합니다.")
     old_raw, old, enc, crlf = None, "", "utf-8", False
     if path.exists():
+        if path.stat().st_size > MAX_READ:
+            raise UserError("파일이 너무 큽니다(2MB 초과).")
         old_raw = path.read_bytes()
         old, enc = decode(old_raw)
         crlf = "\r\n" in old
@@ -630,7 +635,7 @@ def engine_state():
         health = strata_health()
         out["strata"] = {"name": conf["strata"].get("name", "Qwen4"), "size": conf["strata"].get("size", 0),
                          "uncensored": bool(conf["strata"].get("uncensored")),
-                         "vision": bool(health["images"] if health else conf["strata"].get("vision")),
+                         "vision": bool(health.get("images") if health else conf["strata"].get("vision")),
                          "context": (health or {}).get("max_context") or conf["strata"].get("context", 32768),
                          "running": bool(health and health.get("loaded"))}
     out["images"] = [{**{k: item.get(k) for k in ("id", "name", "size", "uncensored", "note", "translate", "styles")}, "loras": loras(item), "trainable": bool(item.get("lora_dir"))}
@@ -1398,7 +1403,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def handle_request(self):
-        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        raw = self.rfile.read(length)
         # 다른 웹사이트가 이 서버를 부르지 못하게 주소와 토큰을 확인합니다.
         if self.headers.get("Host") not in (f"127.0.0.1:{PORT}", f"localhost:{PORT}"):
             return self.reply(403, {"error": "허용되지 않은 주소입니다."})
@@ -1430,6 +1439,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400, {"error": f"권한이 없어 처리하지 못했습니다: {err.filename}"})
         except (OSError, ValueError) as err:
             self.reply(400, {"error": f"처리하지 못했습니다: {err}"})
+        except Exception as err:  # 설정이 깨지거나 한 개발 실수가 연결을 죽이지 않게 합니다.
+            print(f"예기치 못한 오류: {type(err).__name__}: {err}")
+            self.reply(500, {"error": f"예기치 못한 오류가 났습니다: {err}"})
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_request
 
@@ -1485,6 +1497,8 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError):
                 message = f"Qwen4 오류 {err.code}"
             self.reply(400, {"error": str(message)})
+        except (KeyError, TypeError) as err:  # engines.json에 url 같은 필수 값이 없을 때
+            self.reply(400, {"error": f"Qwen4 설정이 올바르지 않습니다: {err}"})
         except OSError as err:
             if not started:
                 self.reply(400, {"error": f"Qwen4와 연결이 끊겼습니다: {err}"})
@@ -1502,7 +1516,7 @@ class Handler(BaseHTTPRequestHandler):
             draw(json.loads(raw), send)
         except UserError as err:
             send({"error": str(err)})
-        except (OSError, ValueError) as err:
+        except (OSError, ValueError, KeyError, TypeError) as err:
             try:
                 send({"error": f"그림을 그리지 못했습니다: {err}"})
             except OSError:
